@@ -29,6 +29,8 @@ import {
 } from 'lucide-react';
 
 import { LogoMark } from './Logo';
+import { isCreatorHub } from '../utils/brand';
+import { categoryImage } from '../utils/categoryArt';
 import { MessageIconButton } from './MessageIconButton';
 import { useAuth } from '../context/AuthContext';
 
@@ -142,6 +144,7 @@ export function PublicNavbar({
   const [profileOpen, setProfileOpen] = useState(false);
   const [wishlistOpen, setWishlistOpen] = useState(false);
   const [notificationOpen, setNotificationOpen] = useState(false);
+  const [messagesOpen, setMessagesOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const [saved, setSaved] = useState<SavedCampaignEntry[]>([]);
@@ -182,6 +185,7 @@ export function PublicNavbar({
   const isPricing = cleanPath === '/pricing';
 
   const isAbout = cleanPath === '/about';
+  const isForBrands = cleanPath === '/for-brands';
 
   const isPublicHome =
     isLanding ||
@@ -416,6 +420,11 @@ export function PublicNavbar({
       return;
     }
 
+    if (section === 'for-brands') {
+      navigate('/for-brands');
+      return;
+    }
+
 
     // Home / For Brands live on the landing page. From any other page
     // (Pricing, Campaigns, etc.) go back to "/" first; Landing reads
@@ -424,7 +433,7 @@ export function PublicNavbar({
 
       sessionStorage.setItem(
         'ch-scroll-target',
-        section === 'for-brands' ? 'for-brands' : 'home'
+        'home'
       );
 
       navigate('/');
@@ -434,10 +443,7 @@ export function PublicNavbar({
     }
 
 
-    const targetId =
-      section === 'for-brands' ? 'for-brands' : 'home';
-
-    const element = document.getElementById(targetId);
+    const element = document.getElementById('home');
 
     if (element) {
       element.scrollIntoView({
@@ -449,7 +455,7 @@ export function PublicNavbar({
     window.history.replaceState(
       null,
       '',
-      section === 'for-brands' ? '/#for-brands' : '/#home'
+      '/#home'
     );
 
   };
@@ -1038,8 +1044,19 @@ export function PublicNavbar({
           height: 48px;
           border-radius: 8px;
           background: #f3f3f3 !important;
-          object-fit: cover;
+          border: 1px solid #ececec;
+          overflow: hidden;
+          display: flex;
+          align-items: center;
+          justify-content: center;
           flex: none;
+        }
+
+        .ch-wish-work img {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          display: block;
         }
 
         .ch-wish-remove {
@@ -1208,11 +1225,7 @@ export function PublicNavbar({
 
             <button
               type="button"
-              className={`ch-nav-link ${
-                isLanding && location.hash === '#for-brands'
-                  ? 'active'
-                  : ''
-              }`}
+              className={`ch-nav-link ${isForBrands ? 'active' : ''}`}
               onClick={() => goSection('for-brands')}
             >
               For Brands
@@ -1275,6 +1288,7 @@ export function PublicNavbar({
                       onClick={() => {
                         setWishlistOpen(value => !value);
                         setNotificationOpen(false);
+                        setMessagesOpen(false);
                       }}
                       aria-label="Wishlist"
                     >
@@ -1292,7 +1306,18 @@ export function PublicNavbar({
                   )}
 
 
-                  <MessageIconButton variant="popup" />
+                  <MessageIconButton
+                    variant="popup"
+                    open={messagesOpen}
+                    onOpenChange={value => {
+                      setMessagesOpen(value);
+
+                      if (value) {
+                        setWishlistOpen(false);
+                        setNotificationOpen(false);
+                      }
+                    }}
+                  />
 
                   <button
                     type="button"
@@ -1300,6 +1325,7 @@ export function PublicNavbar({
                     onClick={() => {
                       setNotificationOpen(value => !value);
                       setWishlistOpen(false);
+                      setMessagesOpen(false);
                     }}
                     aria-label="Notifications"
                   >
@@ -1529,11 +1555,7 @@ export function PublicNavbar({
 
             <button
               type="button"
-              className={`ch-nav-link ${
-                isLanding && location.hash === '#for-brands'
-                  ? 'active'
-                  : ''
-              }`}
+              className={`ch-nav-link ${isForBrands ? 'active' : ''}`}
               onClick={() => goSection('for-brands')}
             >
               For Brands
@@ -1635,7 +1657,28 @@ export function PublicNavbar({
                 }}
               >
 
-                <div className="ch-wish-work" />
+                <span className="ch-wish-work">
+                  {isCreatorHub(item.brand_name ?? (item.campaign as any).brand_name) ? (
+                    <LogoMark size={26} />
+                  ) : (
+                    <img
+                      src={
+                        mediaUrl(
+                          item.brand_logo ?? (item.campaign as any).brand_logo
+                        ) ||
+                        categoryImage(
+                          item.campaign.category,
+                          item.brand_name ?? (item.campaign as any).brand_name
+                        )
+                      }
+                      alt={`${
+                        item.brand_name ??
+                        (item.campaign as any).brand_name ??
+                        'Company'
+                      } logo`}
+                    />
+                  )}
+                </span>
 
 
                 <div>

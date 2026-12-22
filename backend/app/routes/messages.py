@@ -107,7 +107,7 @@ def _message_out(msg: Message, viewer: User) -> dict:
         "body": msg.body,
         "sender_id": msg.sender_id,
         "mine": msg.sender_id == viewer.id
-        or (msg.kind == m.KIND_ASSISTANT and msg.sender_id is None and viewer.role == "business"),
+        or (msg.kind == m.KIND_ASSISTANT and msg.sender_id is None and viewer.role in ("business", "admin")),
         "offer_id": msg.offer_id,
         "created_at": msg.created_at.isoformat() if msg.created_at else None,
     }
@@ -246,7 +246,7 @@ def negotiation_summary(db: Session, application: Application) -> Optional[dict]
 # ============================================================
 @router.get("")
 async def list_conversations(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
-    if user.role not in ("creator", "business"):
+    if user.role not in ("creator", "business", "admin"):
         raise HTTPException(status_code=403, detail="Messaging is for creators and brands.")
     column = Conversation.creator_id if user.role == "creator" else Conversation.business_id
     convs = db.query(Conversation).filter(column == user.id).all()
@@ -255,7 +255,12 @@ async def list_conversations(db: Session = Depends(get_db), user: User = Depends
         application = db.query(Application).filter(Application.id == conv.application_id).first()
         campaign = db.query(Campaign).filter(Campaign.id == conv.campaign_id).first()
         if application and campaign:
-            if user.role == "business" and (application.status or "").lower() in (m.STATUS_RANGE_REVIEW, m.STATUS_RANGE_DECLINED):
+            if user.role in ("business", "admin") and (application.status or "").lower() in (m.STATUS_RANGE_REVIEW, m.STATUS_RANGE_DECLINED):
+                continue
+            # Nobody can write here any more (rejected, withdrawn, not selected,
+            # declined range, or the collaboration is finished): drop it from
+            # the inbox instead of leaving a dead conversation behind.
+            if m.is_closed(conv, application):
                 continue
             rows.append(_conv_out(db, conv, application, campaign, user))
     rows.sort(key=lambda r: r["updated_at"] or "", reverse=True)
@@ -264,7 +269,7 @@ async def list_conversations(db: Session = Depends(get_db), user: User = Depends
 
 @router.get("/unread-count")
 async def unread_count(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
-    if user.role not in ("creator", "business"):
+    if user.role not in ("creator", "business", "admin"):
         return {"count": 0}
     column = Conversation.creator_id if user.role == "creator" else Conversation.business_id
     query = (
@@ -276,9 +281,12 @@ async def unread_count(db: Session = Depends(get_db), user: User = Depends(get_c
             Message.is_read.is_(False),
             Message.kind != m.KIND_SYSTEM,
             Message.sender_id != user.id,
+            # closed conversations are hidden from the inbox, so they must not count
+            Conversation.is_closed.is_(False),
+            Application.status.notin_(m.CLOSED_APPLICATION_STATUSES),
         )
     )
-    if user.role == "business":
+    if user.role in ("business", "admin"):
         # Applications still on hold for the range question are invisible to the brand.
         query = query.filter(Application.status.notin_((m.STATUS_RANGE_REVIEW, m.STATUS_RANGE_DECLINED)))
     count = query.scalar()
@@ -701,7 +709,7 @@ async def select_creator(
 
     conv, application, campaign = _load(db, conversation_id, user, lock=True)
     _require_brand(conv, user)
-    if user.role != "business":
+    if user.role not in ("business", "admin"):
         raise HTTPException(status_code=403, detail="Only the brand can do this.")
     if conv.price_type != "negotiable":
         raise HTTPException(status_code=400, detail="Use the normal Select action for fixed-price campaigns.")
@@ -739,7 +747,7 @@ async def not_select_creator(
     """Brand declines after price agreement. History is kept; messaging closes."""
     conv, application, campaign = _load(db, conversation_id, user, lock=True)
     _require_brand(conv, user)
-    if user.role != "business":
+    if user.role not in ("business", "admin"):
         raise HTTPException(status_code=403, detail="Only the brand can do this.")
     if conv.price_type != "negotiable":
         raise HTTPException(status_code=400, detail="Use the normal reject action for fixed-price campaigns.")
@@ -777,7 +785,7 @@ async def allow_further_chat(
     """Fixed-price only. Unlocks two-way chat WITHOUT selecting the creator."""
     conv, application, campaign = _load(db, conversation_id, user, lock=True)
     _require_brand(conv, user)
-    if user.role != "business":
+    if user.role not in ("business", "admin"):
         raise HTTPException(status_code=403, detail="Only the brand can do this.")
     if conv.price_type != "fixed":
         raise HTTPException(status_code=400, detail="Chat is already open for negotiable campaigns.")

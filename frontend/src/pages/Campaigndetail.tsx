@@ -149,7 +149,32 @@ export function CampaignDetail() {
   const [saved, setSaved] = useState(false);
 
   const [showApply, setShowApply] = useState(false);
+
+  // Hero description is clamped to 3 lines; detect if it is cut off
+  const [introEl, setIntroEl] = useState<HTMLParagraphElement | null>(null);
+  const [introClamped, setIntroClamped] = useState(false);
   const autoApplyHandled = useRef(false);
+
+  useEffect(() => {
+    const el = introEl;
+    if (!el) return;
+
+    const check = () => setIntroClamped(el.scrollHeight > el.clientHeight + 1);
+    check();
+
+    // fonts / layout can change after first paint, so re-check a few times
+    const timers = [100, 400, 1200].map((ms) => window.setTimeout(check, ms));
+    window.addEventListener('resize', check);
+    document.fonts?.ready.then(check);
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(check) : null;
+    ro?.observe(el);
+
+    return () => {
+      timers.forEach((t) => window.clearTimeout(t));
+      window.removeEventListener('resize', check);
+      ro?.disconnect();
+    };
+  }, [introEl, campaign]);
 
   const [ownerApplications, setOwnerApplications] = useState<Application[]>([]);
   const [ownerApplicationsLoaded, setOwnerApplicationsLoaded] = useState(false);
@@ -228,12 +253,17 @@ export function CampaignDetail() {
   const hasAcceptedCreator = ownerApplications.some(
     (a) => a.status === 'accepted' || a.status === 'completed',
   );
+  const neededCreators = Number(campaign?.creators_needed || 1);
+  const acceptedTotal = ownerApplications.filter(
+    (a) => a.status === 'accepted' || a.status === 'completed',
+  ).length;
+  const spotsLeft = Math.max(neededCreators - acceptedTotal, 0);
   const canExtendCampaign = Boolean(
     isOwner &&
       campaign?.status === 'published' &&
       deadlinePassed &&
       ownerApplicationsLoaded &&
-      !hasAcceptedCreator,
+      spotsLeft > 0,
   );
 
   // Say the REAL reason the deadline can or can't be extended, instead of
@@ -257,8 +287,11 @@ export function CampaignDetail() {
   } else if (!ownerApplicationsLoaded) {
     deadlineNoticeText = 'Checking applications...';
   } else if (canExtendCampaign) {
-    deadlineNoticeText =
-      'No creator has been selected yet. Extend the deadline to keep accepting applicants, or delete the campaign.';
+    deadlineNoticeText = hasAcceptedCreator
+      ? `${acceptedCount} of ${neededCreators} creators selected. ${spotsLeft} ${
+          spotsLeft === 1 ? 'spot is' : 'spots are'
+        } still open. Extend the deadline to keep accepting applicants.`
+      : 'No creator has been selected yet. Extend the deadline to keep accepting applicants, or delete the campaign.';
   } else if (hasAcceptedCreator) {
     const needed = Number(campaign?.creators_needed || 1);
     deadlineNoticeText =
@@ -731,7 +764,21 @@ export function CampaignDetail() {
               </div>
             </div>
 
-            <p className="cd-intro">{campaign.description}</p>
+            <p className="cd-intro" ref={setIntroEl}>{campaign.description}</p>
+            {introClamped && (
+              <button
+                type="button"
+                className="cd-more cd-intro-more"
+                onClick={() => {
+                  setShowMore(true);
+                  document
+                    .getElementById('about-campaign')
+                    ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }}
+              >
+                Show more
+              </button>
+            )}
 
             {/* KEY FACTS: the four things a creator wants to know first */}
             <div className="cd-facts">
@@ -755,6 +802,40 @@ export function CampaignDetail() {
                 <em>{campaign.engagement_type || 'One-time'}</em>
               </div>
             </div>
+
+            {isOwner && (
+              <div className="cd-owner-actions">
+                {campaign.status === 'draft' && (
+                  <button
+                    className="cd-dark"
+                    onClick={() => void publish()}
+                    disabled={!!manageAction}
+                  >
+                    {manageAction === 'publish' ? 'Publishing...' : 'Publish'}
+                  </button>
+                )}
+
+                <Link className="cd-light" to={`/campaigns/${campaign.id}/edit`}>
+                  Edit
+                </Link>
+
+                <button
+                  className="cd-light"
+                  onClick={() => void duplicate()}
+                  disabled={!!manageAction}
+                >
+                  Duplicate
+                </button>
+
+                <button
+                  className="cd-dark"
+                  onClick={() => void remove()}
+                  disabled={!!manageAction}
+                >
+                  {campaign.status === 'draft' ? 'Delete' : 'Delete campaign'}
+                </button>
+              </div>
+            )}
           </div>
 
           {isOwner && deadlinePassed && (
@@ -777,51 +858,18 @@ export function CampaignDetail() {
             </div>
           )}
 
-          {isOwner && (
-            <div className="cd-owner-actions">
-              {campaign.status === 'draft' && (
-                <button
-                  className="cd-dark"
-                  onClick={() => void publish()}
-                  disabled={!!manageAction}
-                >
-                  {manageAction === 'publish' ? 'Publishing...' : 'Publish'}
-                </button>
-              )}
-
-              <Link className="cd-light" to={`/campaigns/${campaign.id}/edit`}>
-                Edit
-              </Link>
-
-              <button
-                className="cd-light"
-                onClick={() => void duplicate()}
-                disabled={!!manageAction}
-              >
-                Duplicate
-              </button>
-
-              <button
-                className="cd-dark"
-                onClick={() => void remove()}
-                disabled={!!manageAction}
-              >
-                {campaign.status === 'draft' ? 'Delete' : 'Delete campaign'}
-              </button>
-            </div>
-          )}
         </header>
 
         {/* BODY */}
         <div className="cd-layout">
           <div className="cd-main">
-            <Section title="About this campaign">
+            <Section id="about-campaign" title="About this campaign">
               <p className="cd-copy">
                 {longAbout && !showMore ? `${aboutText.slice(0, 380).trimEnd()}…` : aboutText}
               </p>
               {longAbout && (
                 <button type="button" className="cd-more" onClick={() => setShowMore((v) => !v)}>
-                  {showMore ? 'Show less' : 'Read more'}
+                  {showMore ? 'Show less' : 'Show more'}
                 </button>
               )}
             </Section>
@@ -1058,7 +1106,11 @@ export function CampaignDetail() {
                       Extend the application deadline
                     </h2>
                     <p className="cd-extension-description">
-                      No creators applied before the previous deadline. Choose a new date to keep this campaign open for applications.
+                      {hasAcceptedCreator
+                        ? `${spotsLeft} of ${neededCreators} creator ${
+                            spotsLeft === 1 ? 'spot is' : 'spots are'
+                          } still open. Choose a new date to keep accepting applications.`
+                        : 'Choose a new date to keep this campaign open for applications.'}
                     </p>
                   </div>
 
@@ -1159,14 +1211,16 @@ export function CampaignDetail() {
 }
 
 function Section({
+  id,
   title,
   children,
 }: {
+  id?: string;
   title: string;
   children: ReactNode;
 }) {
   return (
-    <section className="cd-section">
+    <section className="cd-section" id={id}>
       <h2>{title}</h2>
       {children}
     </section>
@@ -1720,6 +1774,9 @@ const STYLE = `
 .cd-text-btn:hover{border-color:#197935;color:#197935}
 .cd-text-btn.is-on{background:#e8f5ec;border-color:#197935;color:#197935}
 .cd-text-btn:disabled{opacity:.5;cursor:not-allowed}
+.cd-section{scroll-margin-top:90px}
+.cd-hero .cd-owner-actions{margin-top:20px;padding-top:18px;border-top:1px solid #efece6;justify-content:flex-end}
+.cd-hero .cd-intro-more{display:block;margin:-14px 0 22px;line-height:1.2}
 .cd-hero .cd-intro{
   max-width:780px;margin:12px 0 22px;color:#555;font-size:14px;line-height:1.7;
   display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;

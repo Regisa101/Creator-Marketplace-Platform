@@ -12,6 +12,7 @@ import { ResetPassword } from './pages/auth/ResetPassword';
 import { Landing } from './pages/Landing';
 import { Pricing } from './pages/Pricing';
 import { AboutUs } from './pages/AboutUs';
+import { ForBrands } from './pages/ForBrands';
 
 import { ProtectedRoute } from './components/ProtectedRoute';
 
@@ -205,6 +206,15 @@ export default function App() {
           <Route
             path="/about"
             element={<AboutUs />}
+          />
+
+          {/* ==================================================
+              FOR BRANDS
+          ================================================== */}
+
+          <Route
+            path="/for-brands"
+            element={<ForBrands />}
           />
 
           <Route
@@ -467,7 +477,7 @@ export default function App() {
           <Route
             path="/messages"
             element={
-              <ProtectedRoute roles={['creator', 'business']}>
+              <ProtectedRoute roles={['creator', 'business', 'admin']}>
                 <Messages />
               </ProtectedRoute>
             }

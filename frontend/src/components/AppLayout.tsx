@@ -1768,9 +1768,7 @@ export function AppLayout({
               )}
 
               {/* MESSAGES */}
-              {!isAdmin && (
-                <MessageIconButton variant="link" className="app-notification" size={20} />
-              )}
+              <MessageIconButton variant="link" className="app-notification" size={20} />
 
               {/* NOTIFICATION BELL */}
 

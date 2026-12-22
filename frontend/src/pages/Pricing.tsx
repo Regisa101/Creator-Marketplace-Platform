@@ -6,8 +6,8 @@
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
-import { LogoMark } from "../components/Logo";
 import { PublicNavbar } from "../components/PublicNavbar";
+import { Footer } from "../components/Footer";
 
 const PRICING_FEATURES = [
   {
@@ -333,71 +333,7 @@ export function Pricing() {
         <div className="pricing-divider" aria-hidden="true" />
       </main>
 
-      {/* =========================================================
-          FOOTER
-      ========================================================== */}
-      <footer className="pricing-footer">
-        <div className="pricing-container">
-          <div className="pricing-footer-top">
-            <div>
-              <Link to="/" className="pricing-footer-brand">
-                <LogoMark size={22} />
-
-                <span>Creator Marketplace</span>
-              </Link>
-
-              <p className="pricing-footer-tag">
-                Real campaigns. Real people. Real opportunities.
-              </p>
-            </div>
-
-            <div className="pricing-footer-cols">
-              <div className="pricing-footer-col">
-                <h4>Platform</h4>
-
-                <Link to="/">Home</Link>
-
-                <Link to="/campaigns?source=landing">
-                  Campaigns
-                </Link>
-
-                <Link to="/pricing">Pricing</Link>
-
-                <Link to="/about">About</Link>
-              </div>
-
-              <div className="pricing-footer-col">
-                <h4>Account</h4>
-
-                <Link to="/login">Login</Link>
-
-                <Link to="/register">Register</Link>
-              </div>
-            </div>
-          </div>
-
-          <div className="pricing-footer-bottom">
-            <span>
-              © {new Date().getFullYear()} Creator Marketplace. All rights
-              reserved.
-            </span>
-
-            <div className="pricing-footer-social">
-              <a href="#" aria-label="Instagram">
-                IG
-              </a>
-
-              <a href="#" aria-label="TikTok">
-                TT
-              </a>
-
-              <a href="#" aria-label="YouTube">
-                YT
-              </a>
-            </div>
-          </div>
-        </div>
-      </footer>
+      <Footer />
 
       {/* =========================================================
           STYLES
@@ -1325,154 +1261,19 @@ export function Pricing() {
           transform: translateY(-2px);
         }
 
-        /* =========================================================
-           FOOTER
-        ========================================================== */
 
-        .pricing-footer {
-          background: #ffffff;
 
-          color: #212121;
 
-          padding: var(--section-space) 0 22px;
-        }
 
-        .pricing-footer-top {
-          display: flex;
 
-          justify-content: space-between;
 
-          gap: 40px;
 
-          flex-wrap: wrap;
 
-          padding-bottom: 36px;
 
-          border-bottom: 1px solid #e7e0da;
-        }
 
-        .pricing-footer-brand {
-          display: flex;
 
-          align-items: center;
 
-          gap: 9px;
 
-          margin-bottom: 12px;
-
-          font-weight: 500;
-
-          font-size: 18px;
-
-          color: var(--pricing-ink);
-        }
-
-        .pricing-footer-brand:hover {
-          color: var(--pricing-ink);
-        }
-
-        .pricing-footer-tag {
-          margin: 0;
-
-          max-width: 320px;
-
-          font-size: 14px;
-
-          line-height: 1.6;
-
-          color: var(--pricing-soft);
-        }
-
-        .pricing-footer-cols {
-          display: flex;
-
-          gap: 64px;
-        }
-
-        .pricing-footer-col h4 {
-          margin: 0 0 16px;
-
-          font-size: 14px;
-
-          text-transform: uppercase;
-
-          letter-spacing: .08em;
-
-          color: var(--pricing-ink);
-        }
-
-        .pricing-footer-col a {
-          display: block;
-
-          margin-bottom: 11px;
-
-          font-size: 14px;
-
-          color: var(--pricing-soft);
-        }
-
-        .pricing-footer-col a:hover {
-          color: var(--pricing-ink);
-        }
-
-        .pricing-footer-bottom {
-          display: flex;
-
-          justify-content: space-between;
-
-          align-items: center;
-
-          flex-wrap: wrap;
-
-          gap: 12px;
-
-          padding-top: 22px;
-
-          font-size: 13px;
-
-          color: var(--pricing-soft);
-        }
-
-        .pricing-footer-social {
-          display: flex;
-
-          gap: 12px;
-        }
-
-        .pricing-footer-social a {
-          width: 36px;
-
-          height: 36px;
-
-          border-radius: 50%;
-
-          border: 1px solid #dcd4cc;
-
-          display: flex;
-
-          align-items: center;
-
-          justify-content: center;
-
-          font-size: 11px;
-
-          letter-spacing: .3px;
-
-          color: var(--pricing-soft);
-
-          transition:
-            border-color .16s ease,
-            color .16s ease,
-            transform .16s ease;
-        }
-
-        .pricing-footer-social a:hover {
-          border-color: #111111;
-
-          color: #111111;
-
-          transform: translateY(-1px);
-        }
 
         /* =========================================================
            LARGE TABLETS
@@ -1659,9 +1460,6 @@ export function Pricing() {
             font-size: 16px;
           }
 
-          .pricing-footer-cols {
-            gap: 32px;
-          }
         }
 
         /* =========================================================
@@ -1796,15 +1594,7 @@ export function Pricing() {
             font-size: 14px;
           }
 
-          .pricing-footer-top {
-            flex-direction: column;
-          }
 
-          .pricing-footer-bottom {
-            align-items: flex-start;
-
-            flex-direction: column;
-          }
         }
       `}</style>
     </div>

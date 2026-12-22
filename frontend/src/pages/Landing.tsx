@@ -12,6 +12,7 @@ import { brandDisplayName, isCreatorHub } from "../utils/brand";
 import { categoryImage } from "../utils/categoryArt";
 import { isDemoCampaignId } from "../api/demoCampaigns";
 import { PublicNavbar } from "../components/PublicNavbar";
+import { Footer } from "../components/Footer";
 import { useAuth } from "../context/AuthContext";
 import {
   getPublicCampaigns,
@@ -1158,8 +1159,7 @@ export function Landing() {
         ============================================ */
         .lp-container,
         .lp-cat-section,
-        .lp-how-inner,
-        .lp-footer-inner {
+        .lp-how-inner {
           width: 100%;
           max-width: var(--content-width);
           margin-left: auto;
@@ -2211,105 +2211,19 @@ export function Landing() {
           transform: translateY(-1px);
         }
 
-        /* ============================================
-           FOOTER
-        ============================================ */
 
-        .lp-footer {
-          background: var(--page-bg);
-          color: var(--ink);
-          padding: var(--section-space) 0 22px;
-          margin-top: 0;
-          border-top: 0;
-        }
 
-        .lp-footer-top {
-          display: flex;
-          justify-content: space-between;
-          gap: 40px;
-          flex-wrap: wrap;
-          padding-bottom: 32px;
-          border-bottom: 1px solid #E7E0DA;
-        }
 
-        .lp-footer-brand-row {
-          display: flex;
-          align-items: center;
-          gap: 9px;
-          margin-bottom: 10px;
-        }
 
-        .lp-footer-brand-row span {
-          font-family: 'League Spartan', sans-serif;
-          font-weight: 400;
-          font-size: 19px;
-          color: var(--navy);
-        }
 
-        .lp-footer-tag {
-          font-size: 13.5px;
-          color: var(--ink-soft);
-          max-width: 280px;
-          line-height: 1.6;
-        }
 
-        .lp-footer-cols {
-          display: flex;
-          gap: 56px;
-        }
 
-        .lp-footer-col h4 {
-          font-size: 13px;
-          text-transform: uppercase;
-          letter-spacing: 0.5px;
-          color: var(--navy);
-          margin: 0 0 14px;
-        }
 
-        .lp-footer-col a {
-          display: block;
-          font-size: 13.5px;
-          color: var(--ink-soft);
-          margin-bottom: 10px;
-        }
 
-        .lp-footer-col a:hover {
-          color: var(--coral);
-        }
 
-        .lp-footer-bottom {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          padding-top: 20px;
-          font-size: 12.5px;
-          color: var(--ink-soft);
-          flex-wrap: wrap;
-          gap: 10px;
-        }
 
-        .lp-footer-social {
-          display: flex;
-          gap: 12px;
-        }
 
-        .lp-footer-social a {
-          width: 34px;
-          height: 34px;
-          border-radius: 50%;
-          border: 1px solid #DCD4CC;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          font-size: 10.5px;
-          font-weight: 400;
-          letter-spacing: 0.3px;
-        }
 
-        .lp-footer-social a:hover {
-          background: var(--coral);
-          border-color: var(--coral);
-        }
 
         /* All section content spans the same width. */
         .lp-cat-title,
@@ -2535,9 +2449,6 @@ export function Landing() {
             font-size: 13px;
           }
 
-          .lp-footer-cols {
-            gap: 32px;
-          }
         }
 
         @media (max-width: 480px) {
@@ -3138,66 +3049,7 @@ export function Landing() {
 
       <div className="lp-section-divider" aria-hidden="true" />
 
-      {/* ============================================
-          FOOTER
-      ============================================ */}
-
-      <footer className="lp-footer">
-        <div className="lp-footer-inner">
-          <div className="lp-footer-top">
-            <div>
-              <div className="lp-footer-brand-row">
-                <LogoMark size={22} />
-
-                <span>creatorhub</span>
-              </div>
-
-              <p className="lp-footer-tag">
-                Your Next Collaboration Starts Here.
-              </p>
-            </div>
-
-            <div className="lp-footer-cols">
-              <div className="lp-footer-col">
-              
-
-                <a href="#home">Home</a>
-                <Link to="/campaigns?source=landing">Campaigns</Link>
-                <Link to="/pricing">Pricing</Link>
-                <a href="#for-brands">For Brands</a>
-                <Link to="/about">About</Link>
-              </div>
-
-              <div className="lp-footer-col">
-                <h4>Account</h4>
-
-                <Link to="/login">Login</Link>
-                <Link to="/register">Register</Link>
-              </div>
-            </div>
-          </div>
-
-          <div className="lp-footer-bottom">
-            <span>
-              © 2026 creatorhub. All rights reserved.
-            </span>
-
-            <div className="lp-footer-social">
-              <a href="#" aria-label="Instagram">
-                IG
-              </a>
-
-              <a href="#" aria-label="TikTok">
-                TT
-              </a>
-
-              <a href="#" aria-label="YouTube">
-                YT
-              </a>
-            </div>
-          </div>
-        </div>
-      </footer>
+      <Footer />
     </div>
   );
 }

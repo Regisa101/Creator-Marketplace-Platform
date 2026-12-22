@@ -84,7 +84,7 @@ export function Login() {
   };
 
   return (
-    <AuthLayout mode="login" title="Log in to CreatorHub">
+    <AuthLayout mode="login" title="Log in to creatorhub">
       <GoogleButton />
 
       <form onSubmit={handleSubmit} noValidate>
@@ -99,7 +99,7 @@ export function Login() {
             autoComplete="email"
             value={email}
             onChange={(event) => setEmail(event.target.value)}
-            placeholder="you@example.com"
+            placeholder="creatorhub@gmail.com"
             disabled={loading}
           />
         </div>

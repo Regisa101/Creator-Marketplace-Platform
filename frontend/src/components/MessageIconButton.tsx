@@ -10,16 +10,30 @@ type Props = {
   variant?: 'popup' | 'link';
   className?: string;
   size?: number;
+  /** Optional control from a parent (so only one navbar panel is open at a time). */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 };
 
 /** Message icon for creators and brands, with an unread badge. */
-export function MessageIconButton({ variant = 'popup', className = 'ch-nav-icon', size = 17 }: Props) {
+export function MessageIconButton({
+  variant = 'popup',
+  className = 'ch-nav-icon',
+  size = 17,
+  open: controlledOpen,
+  onOpenChange,
+}: Props) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [unread, setUnread] = useState(0);
-  const [open, setOpen] = useState(false);
+  const [innerOpen, setInnerOpen] = useState(false);
+  const open = controlledOpen ?? innerOpen;
+  const setOpen = (value: boolean) => {
+    if (onOpenChange) onOpenChange(value);
+    else setInnerOpen(value);
+  };
   const wrapRef = useRef<HTMLDivElement>(null);
-  const allowed = user?.role === 'creator' || user?.role === 'business';
+  const allowed = user?.role === 'creator' || user?.role === 'business' || user?.role === 'admin';
 
   useEffect(() => {
     if (!allowed) return;
@@ -57,12 +71,27 @@ export function MessageIconButton({ variant = 'popup', className = 'ch-nav-icon'
 
   return (
     <div ref={wrapRef} style={{ position: 'relative', display: 'inline-flex' }}>
-      <button type="button" className={className} aria-label="Messages" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+      <button type="button" className={className} aria-label="Messages" aria-expanded={open} onClick={() => setOpen(!open)}>
         <MessageCircle size={size} />
         {badge}
       </button>
       {open && (
-        <div style={{ position: 'absolute', top: 'calc(100% + 10px)', right: 0, zIndex: 1000 }}>
+        // Same position as the Saved campaigns / Notifications dropdowns:
+        // fixed to the right edge, just below the navbar line.
+        <div
+          style={{
+            position: 'fixed',
+            top: 76,
+            right: 18,
+            zIndex: 10000,
+            border: '1px solid #e5e5e5',
+            borderRadius: 14,
+            overflow: 'hidden',
+            boxShadow: '0 18px 45px rgba(0, 0, 0, 0.15)',
+            background: '#fff',
+            maxHeight: 'calc(100vh - 92px)',
+          }}
+        >
           <MessagesPanel
             compact
             onNavigate={() => {

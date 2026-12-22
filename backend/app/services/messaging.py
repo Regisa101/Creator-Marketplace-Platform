@@ -65,7 +65,7 @@ STATUS_RANGE_DECLINED = "range_declined"
 
 # Application statuses that end all messaging. Nothing in the codebase
 # reopens these, and no reopening endpoint exists.
-CLOSED_APPLICATION_STATUSES = ("rejected", "withdrawn", "range_declined")
+CLOSED_APPLICATION_STATUSES = ("rejected", "withdrawn", "range_declined", "completed")
 # Application statuses that mean the creator is working with the brand.
 COLLABORATING_APPLICATION_STATUSES = ("selected", "accepted", "completed")
 

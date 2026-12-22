@@ -10,8 +10,8 @@ import {
   Sparkles,
   Users,
 } from "lucide-react";
-import { LogoMark } from "../components/Logo";
 import { PublicNavbar } from "../components/PublicNavbar";
+import { Footer } from "../components/Footer";
 
 const WHY_ITEMS = [
   {
@@ -672,101 +672,18 @@ export function AboutUs() {
           flex-wrap: wrap;
         }
 
-        /* ============================================
-           FOOTER
-        ============================================ */
 
-        .about-footer {
-          padding: 64px 0 22px;
-          background: #ffffff;
-        }
 
-        .about-footer-top {
-          display: flex;
-          justify-content: space-between;
-          gap: 40px;
-          flex-wrap: wrap;
-          padding-bottom: 36px;
-          border-bottom: 1px solid #e7e0da;
-        }
 
-        .about-footer-brand {
-          display: flex;
-          align-items: center;
-          gap: 9px;
-          margin-bottom: 12px;
-          color: var(--about-ink);
-          font-size: 18px;
-          font-weight: 500;
-        }
 
-        .about-footer-tag {
-          max-width: 320px;
-          margin: 0;
-          color: var(--about-soft);
-          font-size: 14px;
-          line-height: 1.6;
-        }
 
-        .about-footer-cols {
-          display: flex;
-          gap: 64px;
-        }
 
-        .about-footer-col h4 {
-          margin: 0 0 16px;
-          color: var(--about-ink);
-          font-size: 14px;
-          letter-spacing: .08em;
-          text-transform: uppercase;
-        }
 
-        .about-footer-col a {
-          display: block;
-          margin-bottom: 11px;
-          color: var(--about-soft);
-          font-size: 14px;
-        }
 
-        .about-footer-col a:hover {
-          color: var(--about-ink);
-        }
 
-        .about-footer-bottom {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          flex-wrap: wrap;
-          gap: 12px;
-          padding-top: 22px;
-          color: var(--about-soft);
-          font-size: 13px;
-        }
 
-        .about-footer-social {
-          display: flex;
-          gap: 12px;
-        }
 
-        .about-footer-social a {
-          width: 36px;
-          height: 36px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          border: 1px solid #dcd4cc;
-          border-radius: 50%;
-          color: var(--about-soft);
-          font-size: 11px;
-          letter-spacing: .3px;
-          transition: border-color .16s ease, color .16s ease, transform .16s ease;
-        }
 
-        .about-footer-social a:hover {
-          border-color: #111111;
-          color: #111111;
-          transform: translateY(-1px);
-        }
 
         /* ============================================
            RESPONSIVE
@@ -880,9 +797,6 @@ export function AboutUs() {
             font-size: 32px;
           }
 
-          .about-footer-cols {
-            gap: 32px;
-          }
         }
 
         @media (max-width: 480px) {
@@ -944,14 +858,7 @@ export function AboutUs() {
             width: 100%;
           }
 
-          .about-footer-top {
-            flex-direction: column;
-          }
 
-          .about-footer-bottom {
-            align-items: flex-start;
-            flex-direction: column;
-          }
         }
       `}</style>
 
@@ -1248,65 +1155,7 @@ export function AboutUs() {
 
       <div className="about-divider" />
 
-      {/* ============================================
-          FOOTER
-      ============================================ */}
-
-      <footer className="about-footer">
-        <div className="about-container">
-          <div className="about-footer-top">
-            <div>
-              <div className="about-footer-brand">
-                <LogoMark size={22} />
-                <span>Creator Marketplace</span>
-              </div>
-
-              <p className="about-footer-tag">
-                Real campaigns. Real people. Real opportunities.
-              </p>
-            </div>
-
-            <div className="about-footer-cols">
-              <div className="about-footer-col">
-                <h4>Platform</h4>
-
-                <Link to="/">Home</Link>
-                <Link to="/campaigns?source=about">Campaigns</Link>
-                <Link to="/pricing">Pricing</Link>
-                <Link to="/about">About</Link>
-              </div>
-
-              <div className="about-footer-col">
-                <h4>Account</h4>
-
-                <Link to="/login">Login</Link>
-                <Link to="/register">Register</Link>
-              </div>
-            </div>
-          </div>
-
-          <div className="about-footer-bottom">
-            <span>
-              © {new Date().getFullYear()} Creator Marketplace. All rights
-              reserved.
-            </span>
-
-            <div className="about-footer-social">
-              <a href="#" aria-label="Instagram">
-                IG
-              </a>
-
-              <a href="#" aria-label="TikTok">
-                TT
-              </a>
-
-              <a href="#" aria-label="YouTube">
-                YT
-              </a>
-            </div>
-          </div>
-        </div>
-      </footer>
+      <Footer />
     </div>
   );
 }

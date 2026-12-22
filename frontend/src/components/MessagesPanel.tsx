@@ -229,7 +229,9 @@ export function MessagesPanel({
             ? 'This application was not selected. The conversation is closed, but the history is kept.'
             : active.closed_reason === 'withdrawn'
               ? 'This application was withdrawn. The conversation is closed.'
-              : 'This conversation is closed.'}
+              : active.closed_reason === 'completed'
+                ? 'This collaboration is complete. The conversation is closed, but the history is kept.'
+                : 'This conversation is closed.'}
         </div>
       );
     }
@@ -281,13 +283,12 @@ export function MessagesPanel({
           </div>
         );
       }
-      return (
+      // Creators don't need an extra hint here; the quick replies speak for themselves.
+      return isBrand ? (
         <div className="dm-banner">
-          {isBrand
-            ? 'Guided chat: you and the creator use quick replies until the deal is sealed.'
-            : 'Choose a quick reply below. Free chat opens once the brand selects you.'}
+          Guided chat: you and the creator use quick replies until the deal is sealed.
         </div>
-      );
+      ) : null;
     }
     return null;
   };
@@ -717,9 +718,12 @@ export function MessagesPanel({
               </button>
             </form>
             {onNavigate && (
-              <button className="dm-link" onClick={onNavigate}>
-                Open full inbox
-              </button>
+              <footer className="dm-list-foot">
+                <button type="button" className="dm-open-inbox" onClick={onNavigate}>
+                  Open full inbox
+                  <ChevronRight size={15} />
+                </button>
+              </footer>
             )}
           </>
         )}

@@ -383,6 +383,8 @@ export interface SavedCampaignEntry {
   campaign_id: number;
   created_at: string;
   campaign: Campaign;
+  brand_name?: string | null;
+  brand_logo?: string | null;
 }
 
 export interface PublicCreatorProfile {
