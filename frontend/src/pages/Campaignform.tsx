@@ -133,7 +133,7 @@ export const PRICING_MODELS = [
 ];
 
 // Fixed price: creators cannot negotiate. Negotiable: creator and brand
-// exchange price offers in the application conversation.
+// exchange price offers on the application details page.
 export const COMPENSATION_TYPES = [
   "Fixed price",
   "Negotiable",
@@ -1314,7 +1314,7 @@ function CampaignForm({
                     error={fieldErrors.budget}
                     hint={
                       form.price_type === "negotiable"
-                        ? "Your opening price. Creators can counter it in chat."
+                        ? "Your opening price. Creators can send a counteroffer."
                         : MIN_FIXED_PRICE[form.engagement_type] !== undefined
                           ? `Must be greater than Rs. ${MIN_FIXED_PRICE[form.engagement_type].toLocaleString()} for a ${form.engagement_type} campaign.`
                           : "Choose an engagement type above to see the minimum fixed price."
@@ -1340,7 +1340,7 @@ function CampaignForm({
                 </div>
 
                 <p className="cf-comp-note">
-                  Fixed price: creators cannot negotiate, and may only send you 2 messages until you allow further chat. Negotiable: you and the creator can exchange price offers, and you choose whether to select them once a price is agreed.
+                  Fixed price: creators cannot negotiate. Negotiable: you and the creator can exchange price offers on their application, and you choose whether to select them once a price is agreed.
                 </p>
 
                 {form.price_type === "negotiable" && (
@@ -1362,7 +1362,7 @@ function CampaignForm({
                       label="Maximum budget"
                       required
                       error={fieldErrors.budget_max}
-                      hint="The most you are willing to pay. Guides price talks in chat."
+                      hint="The most you are willing to pay. Creator offers must stay within this range."
                     >
                       <Money
                         value={form.budget_max}

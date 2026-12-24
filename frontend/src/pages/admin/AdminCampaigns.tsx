@@ -197,6 +197,7 @@ export default function AdminCampaigns() {
                       <span>{a.creator}</span>
                       <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                         {a.status === 'accepted' ? 'Selected' : a.status}
+                        {shown.is_platform_owned && <Link to={`/applications/${a.id}`}>Open</Link>}
                         {canSelect && (
                           <button
                             type="button"

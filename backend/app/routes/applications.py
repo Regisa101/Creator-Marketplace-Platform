@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, object_session
 
 from app.database import get_db
 from app.dependencies.auth import (
@@ -14,7 +14,7 @@ from app.dependencies.auth import (
     get_current_creator,
     get_current_user,
 )
-from app.models import User, Campaign, Application
+from app.models import User, Campaign, Application, NegotiationOffer
 from app.models.campaign import CampaignStatus
 from app.schemas.application import (
     ApplicationCreate,
@@ -24,6 +24,7 @@ from app.schemas.application import (
     TrackerResponse,
     TrackerSummary,
 )
+from app.services import negotiation
 from app.services.notifications import create_notification
 from app.services.pricing import (
     campaign_fee_rate,
@@ -54,16 +55,14 @@ def _creator_avatar(app: Application) -> str | None:
     return None
 
 
-def _negotiation(app: Application):
-    from sqlalchemy.orm import object_session
+def _negotiation(app: Application, campaign: Campaign | None, viewer_id: int | None):
     db = object_session(app)
-    if db is None:
+    if db is None or campaign is None or viewer_id is None:
         return None
-    from app.routes.messages import negotiation_summary
-    return negotiation_summary(db, app)
+    return negotiation.summary(db, app, campaign, viewer_id)
 
 
-def _response(app: Application, campaign: Campaign | None = None) -> ApplicationResponse:
+def _response(app: Application, campaign: Campaign | None = None, viewer_id: int | None = None) -> ApplicationResponse:
     return ApplicationResponse(
         id=app.id,
         campaign_id=app.campaign_id,
@@ -83,7 +82,7 @@ def _response(app: Application, campaign: Campaign | None = None) -> Application
             derive_price_type(getattr(campaign, "price_type", None), campaign.compensation_type)
             if campaign else None
         ),
-        negotiation=_negotiation(app),
+        negotiation=_negotiation(app, campaign, viewer_id),
         agreed_rate=float(app.agreed_rate) if app.agreed_rate is not None else None,
         rate_locked=bool(app.rate_locked),
         status=app.status,
@@ -186,14 +185,14 @@ async def create_application(
     price_type = derive_price_type(getattr(campaign, "price_type", None), campaign.compensation_type)
     typed_rate = round(float(data.rate), 2) if data.rate is not None and float(data.rate) > 0 else None
 
-    # Negotiable campaigns with a budget range: a price outside the range is
-    # held back from the brand until the creator answers the assistant.
-    needs_range_review = False
+    # A creator's price on a negotiable campaign must be inside the brand's range.
     if typed_rate is not None and price_type == "negotiable":
-        from app.services import messaging as msg_service
-        rng = msg_service.budget_range(campaign)
-        if rng and msg_service.outside_range(typed_rate, rng):
-            needs_range_review = True
+        error = (
+            "Enter a smaller amount." if typed_rate > negotiation.MAX_AMOUNT
+            else negotiation.creator_amount_error(campaign, typed_rate)
+        )
+        if error:
+            raise HTTPException(status_code=400, detail=error)
 
     application = Application(
         campaign_id=campaign.id,
@@ -206,31 +205,18 @@ async def create_application(
         application_answers=[{"question": q, "answer": answer_by_question[q]} for q in questions],
         selected_portfolio=items,  # FIX: was [item]
         social_link=social_link,
-        status="range_review" if needs_range_review else "pending",
+        status="pending",
     )
     db.add(application)
     db.commit()
     db.refresh(application)
 
-    # The chat exists from the moment of applying, so the creator can say hi
-    # straight away, and the price proposed on the form shows up in it.
-    from app.services import messaging as msg_service
-    conv = msg_service.get_or_create_conversation(db, application, campaign)
-    msg_service.seed_application_chat(db, conv, application, campaign, current_user.id, typed_rate)
-
-    if needs_range_review:
-        create_notification(
-            db,
-            user_id=current_user.id,
-            type="chat_message",
-            title="Action needed on your application",
-            message=f"The brand's budget range for {campaign.title} differs from your price. Open the chat to continue.",
-            link=f"/messages?c={conv.id}",
-            reference_id=conv.id,
-            event_key=f"range-review:{application.id}",
-        )
-        db.commit()
-        return _response(application, campaign)
+    # The proposed compensation opens the negotiation history.
+    if typed_rate is not None and price_type == "negotiable":
+        db.add(NegotiationOffer(
+            application_id=application.id, sender_id=current_user.id, receiver_id=campaign.business_id,
+            amount=typed_rate, is_proposal=True,
+        ))
 
     create_notification(
         db,
@@ -243,7 +229,7 @@ async def create_application(
         event_key=f"application-created:{application.id}",
     )
     db.commit()
-    return _response(application, campaign)
+    return _response(application, campaign, current_user.id)
 
 
 @router.get("", response_model=list[ApplicationResponse])
@@ -261,7 +247,7 @@ async def get_applications(
         campaign_ids = db.query(Campaign.id).filter(Campaign.business_id == current_user.id).subquery()
         query = query.filter(
             Application.campaign_id.in_(campaign_ids),
-            # Held until the creator agrees to the brand's budget range.
+            # Legacy rows that were never sent to the brand.
             Application.status.notin_(["range_review", "range_declined"]),
         )
     elif current_user.role != "admin":
@@ -273,7 +259,7 @@ async def get_applications(
         query = query.filter(Application.status == status)
 
     applications = query.order_by(Application.created_at.desc()).all()
-    return [_response(app, app.campaign) for app in applications]
+    return [_response(app, app.campaign, current_user.id) for app in applications]
 
 
 # ============================================================
@@ -290,7 +276,6 @@ _STATUS_GROUPS = {
     "completed": "accepted",
     "rejected": "rejected",
     "withdrawn": "withdrawn",
-    "range_review": "under_review",
     "range_declined": "withdrawn",
 }
 
@@ -481,16 +466,10 @@ async def select_application(
     if application.creator and application.creator.is_restricted:
         raise HTTPException(status_code=400, detail="This creator's account is currently restricted and cannot be selected.")
 
-    # Negotiable campaigns: the brand may only select after a price was
-    # agreed in the conversation. This blocks bypassing the flow by calling
-    # this endpoint directly.
-    if derive_price_type(getattr(campaign, "price_type", None), campaign.compensation_type) == "negotiable":
-        from app.models import Conversation
-        conv = db.query(Conversation).filter(Conversation.application_id == application.id).first()
-        if not conv or conv.negotiation_status != "price_agreed":
-            raise HTTPException(status_code=400, detail="Agree on a price with this creator before selecting them.")
-        if conv.brand_decision == "not_selected" or conv.is_closed:
-            raise HTTPException(status_code=400, detail="This conversation is closed.")
+    # Negotiable campaigns: a price must be agreed on the application first, so
+    # this endpoint cannot be used to skip the negotiation.
+    if negotiation.is_negotiable(campaign) and not negotiation.accepted_offer(db, application.id):
+        raise HTTPException(status_code=400, detail="Agree on a price with this creator before selecting them.")
 
     existing = db.query(Contract).filter(Contract.application_id == application.id).first()
     if existing:
@@ -569,7 +548,7 @@ async def update_application_status(
     )
     db.commit()
     db.refresh(application)
-    return _response(application, campaign)
+    return _response(application, campaign, current_user.id)
 
 
 @router.delete("/{application_id}")

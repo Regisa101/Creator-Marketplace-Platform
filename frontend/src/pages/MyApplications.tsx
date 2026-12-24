@@ -214,7 +214,7 @@ export function MyApplications() {
                   <BrandAvatar name={a.brand_name} logo={a.brand_logo} />
 
                   <div className="ma-main">
-                    <Link to={`/campaigns/${a.campaign_id}`} className="ma-title">
+                    <Link to={`/applications/${a.id}`} className="ma-title">
                       {a.campaign_title || 'Campaign'}
                     </Link>
                     {a.brand_name && <span className="ma-brand">{a.brand_name}</span>}
@@ -229,10 +229,7 @@ export function MyApplications() {
                     <span className={`ma-status ma-status--${a.status_group}`}>{statusLabel(a)}</span>
                     <span className="ma-date">Applied {dateLabel(a.created_at)}</span>
                     <div className="ma-actions">
-                      <Link to={`/campaigns/${a.campaign_id}`} className="ma-link">View details</Link>
-                      {a.status_group !== 'withdrawn' && (
-                        <Link to={`/messages?application=${a.id}`} className="ma-link">Message</Link>
-                      )}
+                      <Link to={`/applications/${a.id}`} className="ma-link">View details</Link>
                       {a.contract_id && (
                         <Link to={`/contracts/${a.contract_id}`} className="ma-link">Open contract</Link>
                       )}

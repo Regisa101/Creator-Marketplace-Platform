@@ -31,7 +31,6 @@ import {
 import { LogoMark } from './Logo';
 import { isCreatorHub } from '../utils/brand';
 import { categoryImage } from '../utils/categoryArt';
-import { MessageIconButton } from './MessageIconButton';
 import { useAuth } from '../context/AuthContext';
 
 import {
@@ -144,7 +143,6 @@ export function PublicNavbar({
   const [profileOpen, setProfileOpen] = useState(false);
   const [wishlistOpen, setWishlistOpen] = useState(false);
   const [notificationOpen, setNotificationOpen] = useState(false);
-  const [messagesOpen, setMessagesOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const [saved, setSaved] = useState<SavedCampaignEntry[]>([]);
@@ -1288,7 +1286,6 @@ export function PublicNavbar({
                       onClick={() => {
                         setWishlistOpen(value => !value);
                         setNotificationOpen(false);
-                        setMessagesOpen(false);
                       }}
                       aria-label="Wishlist"
                     >
@@ -1306,26 +1303,12 @@ export function PublicNavbar({
                   )}
 
 
-                  <MessageIconButton
-                    variant="popup"
-                    open={messagesOpen}
-                    onOpenChange={value => {
-                      setMessagesOpen(value);
-
-                      if (value) {
-                        setWishlistOpen(false);
-                        setNotificationOpen(false);
-                      }
-                    }}
-                  />
-
                   <button
                     type="button"
                     className="ch-nav-icon"
                     onClick={() => {
                       setNotificationOpen(value => !value);
                       setWishlistOpen(false);
-                      setMessagesOpen(false);
                     }}
                     aria-label="Notifications"
                   >

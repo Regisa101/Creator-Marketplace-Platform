@@ -18,7 +18,7 @@ logging.basicConfig(level=logging.INFO)
 # when creating database metadata.
 from app.models import Notification  # noqa: F401
 from app.models import Complaint  # noqa: F401
-from app.models import Conversation, Message, PriceOffer, ConversationEvent  # noqa: F401
+from app.models import NegotiationOffer  # noqa: F401
 
 
 # ============================================================
@@ -41,7 +41,7 @@ from app.routes import (
     admin_complaints,
     analytics,
     complaints,
-    messages,
+    application_details,
 )
 
 
@@ -513,7 +513,7 @@ app.include_router(
 )
 
 app.include_router(
-    messages.router
+    application_details.router
 )
 
 

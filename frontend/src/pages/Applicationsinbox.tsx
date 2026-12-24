@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { parseSocialLink } from '../utils/Social';
-import { Check, ChevronDown, FileSignature, Loader2, MessageCircle, Sparkles, X, ExternalLink, ZoomIn } from 'lucide-react';
+import { Check, FileSignature, Loader2, Sparkles, X, ExternalLink } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { notSelectNegotiatedCreator, selectNegotiatedCreator, getApplications, getCampaign, getPublicCampaigns, selectApplication, updateApplicationStatus, finalizeContract, getContract, getCreatorProfile, getPublicBusinessProfile, type Application, type Contract, type PublicCreatorProfile } from '../api/client';
+import { getApplications, getCampaign, getPublicCampaigns, selectApplication, updateApplicationStatus, finalizeContract, getContract, getCreatorProfile, getPublicBusinessProfile, type Application, type Contract, type PublicCreatorProfile } from '../api/client';
 import { scoreCreator, type CreatorMatch } from '../utils/creatorMatch';
 import { AppLayout } from '../components/AppLayout';
 import { useAuth } from '../context/AuthContext';
@@ -63,11 +63,11 @@ function shortDate(value?: string | null) {
   return parsed.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
 }
 
-// The campaign fixed the amount when it was created ("Custom amount"), so the
-// brand cannot change it while finalizing the contract.
+// The amount was fixed with the campaign ("Custom amount") or agreed in the
+// negotiation, so the brand cannot change it while finalizing the contract.
 function isAmountLocked(contract: Contract) {
   return (
-    (contract.compensation_type || '').trim().toLowerCase() === 'custom amount' &&
+    ['custom amount', 'negotiable'].includes((contract.compensation_type || '').trim().toLowerCase()) &&
     contract.agreed_rate != null &&
     Number(contract.agreed_rate) > 0
   );
@@ -75,7 +75,7 @@ function isAmountLocked(contract: Contract) {
 
 export function ApplicationsInbox() {
   const { user } = useAuth();
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const campaignFilter = Number(params.get('campaign')) || undefined;
   const [applications, setApplications] = useState<Application[]>([]);
   const [loading, setLoading] = useState(true);
@@ -106,16 +106,6 @@ export function ApplicationsInbox() {
   const [note, setNote] = useState('');
   const [tab, setTab] = useState<AppTabKey>('all');
   const [search, setSearch] = useState('');
-  const [expanded, setExpanded] = useState<Set<number>>(new Set());
-  const [preview, setPreview] = useState<{ src: string; title: string } | null>(null);
-
-  useEffect(() => {
-    if (!preview) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setPreview(null); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [preview]);
-
   const load = async (silent = false) => {
     if (!silent) setLoading(true);
     setError('');
@@ -256,36 +246,15 @@ export function ApplicationsInbox() {
     }
   };
 
-  // Negotiable campaign, price agreed in Messages: the brand decides here too.
-  const selectNegotiated = async (app: Application) => {
-    if (!app.negotiation) return;
-    setBusy(app.id); setError('');
-    try {
-      const res = await selectNegotiatedCreator(app.negotiation.conversation_id);
-      setApplications(items => items.map(item => item.id === app.id
-        ? { ...item, status: 'selected' as Application['status'], negotiation: item.negotiation ? { ...item.negotiation, brand_decision: 'selected' } : item.negotiation }
-        : item));
-      if (res.contract_id) {
-        const draft = await getContract(res.contract_id);
-        setContract(draft);
-        setRate(draft.agreed_rate != null ? String(draft.agreed_rate) : '');
-        setTotal(draft.total_value != null ? String(draft.total_value) : '');
-        setNote(draft.terms_note || '');
-      }
-    } catch (err: any) { setError(err?.response?.data?.detail || 'Could not select this creator.'); }
-    finally { setBusy(null); }
-  };
-
-  const notSelectNegotiated = async (app: Application) => {
-    if (!app.negotiation) return;
-    if (!window.confirm('Do not select this creator? The conversation will close; the history is kept.')) return;
-    setBusy(app.id); setError('');
-    try {
-      await notSelectNegotiatedCreator(app.negotiation.conversation_id);
-      setApplications(items => items.map(item => item.id === app.id ? { ...item, status: 'rejected' as Application['status'] } : item));
-    } catch (err: any) { setError(err?.response?.data?.detail || 'Could not update this application.'); }
-    finally { setBusy(null); }
-  };
+  // "Select creator" on an application's details page lands here (?select=ID),
+  // so selection and payment keep using this one checkout flow.
+  const selectParam = Number(params.get('select')) || 0;
+  useEffect(() => {
+    if (!selectParam || loading) return;
+    const app = applications.find(a => a.id === selectParam);
+    setParams(current => { current.delete('select'); return current; }, { replace: true });
+    if (app && (app.status === 'pending' || app.status === 'selected')) void select(app);
+  }, [selectParam, loading]);
 
   const finalize = async () => {
     if (!contract) return;
@@ -359,17 +328,7 @@ export function ApplicationsInbox() {
   const otherApps = showSuggested ? ordered.filter(app => !isSuggestedApp(app)) : ordered;
   const pendingCount = applications.filter(app => app.status === 'pending' && (!campaignSel || String(app.campaign_id) === campaignSel)).length;
 
-  const toggleExpanded = (id: number) =>
-    setExpanded(prev => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id); else next.add(id);
-      return next;
-    });
-
   const renderCard = (app: Application) => {
-          const works = ((app.selected_portfolio || []) as any[]).filter(w => w?.media_url);
-          const isOpen = expanded.has(app.id);
-          const answers = app.application_answers || [];
           const social = parseSocialLink(app.social_link);
           const match = matches[app.id];
           return <article className="ab-card" key={app.id}>
@@ -406,19 +365,22 @@ export function ApplicationsInbox() {
               </div>
 
               <span className={`ab-status ab-status--${app.status}`}>{statusLabel(app.status)}</span>
-              {app.negotiation?.negotiation_status === 'price_agreed' && (
-                <span className="ab-status ab-status--accepted" title="Price agreed in messages">
-                  Agreed: NPR {Number(app.negotiation.agreed_total ?? app.negotiation.agreed_amount).toLocaleString()}
+              {app.negotiation?.status === 'completed' && (
+                <span className="ab-status ab-status--accepted" title="Agreed compensation">
+                  Agreed: NPR {Number(app.negotiation.agreed_total).toLocaleString()}
                 </span>
+              )}
+              {app.negotiation?.status === 'counteroffer_received' && app.status === 'pending' && (
+                <span className="ab-status ab-status--pending">Counteroffer received</span>
               )}
 
               <div className="ab-actions">
-                <button type="button" className="btn btn-ghost btn-sm" onClick={() => toggleExpanded(app.id)} aria-expanded={isOpen}>
-                  Details <ChevronDown size={14} className={`ab-chevron ${isOpen ? 'open' : ''}`}/>
-                </button>
-                {app.status !== 'withdrawn' && (
-                  <Link className="btn btn-ghost btn-sm" to={`/messages?application=${app.id}`}>
-                    <MessageCircle size={14}/> Message
+                <Link className="btn btn-ghost btn-sm" to={`/applications/${app.id}`}>
+                  View application
+                </Link>
+                {app.status === 'pending' && app.price_type === 'negotiable' && app.negotiation?.status !== 'completed' && (
+                  <Link className="btn btn-primary btn-sm" to={`/applications/${app.id}`}>
+                    Negotiate
                   </Link>
                 )}
                 {app.status === 'selected' && (
@@ -427,16 +389,8 @@ export function ApplicationsInbox() {
                   </button>
                 )}
                 {app.status === 'pending' && <>
-                  {/* Negotiable campaigns: agree a price in Messages first, then choose Select Creator / Do Not Select there. */}
-                  {app.price_type === 'negotiable' && app.negotiation?.negotiation_status === 'price_agreed' && app.negotiation.brand_decision === 'pending' && <>
-                    <button type="button" className="btn btn-primary btn-sm" disabled={busy === app.id} onClick={() => void selectNegotiated(app)}>
-                      <Check size={14}/> Select Creator
-                    </button>
-                    <button type="button" className="btn btn-secondary btn-sm" disabled={busy === app.id} onClick={() => void notSelectNegotiated(app)}>
-                      <X size={14}/> Do Not Select
-                    </button>
-                  </>}
-                  {app.price_type !== 'negotiable' && (
+                  {/* Negotiable campaigns: a price must be agreed on the application first. */}
+                  {(app.price_type !== 'negotiable' || app.negotiation?.status === 'completed') && (
                   <button type="button" className="btn btn-primary btn-sm" disabled={busy === app.id} onClick={() => void select(app)}>
                     {busy === app.id ? <Loader2 size={14} className="ab-spin"/> : <FileSignature size={14}/>} Create contract
                   </button>
@@ -447,59 +401,6 @@ export function ApplicationsInbox() {
                 </>}
               </div>
             </div>
-
-            {isOpen && <div className="ab-details">
-              {app.negotiation && app.negotiation.price_type === 'negotiable' && (
-                <div>
-                  <div className="ab-heading">Price negotiation</div>
-                  <div className="ab-answer">
-                    {app.negotiation.offers.length === 0 && 'No offers yet.'}
-                    {app.negotiation.offers.map((o, i) => (
-                      <div key={i}>
-                        {o.by === 'creator' ? 'Creator' : 'You'} offered NPR {o.amount.toLocaleString()} · {o.status}
-                      </div>
-                    ))}
-                    {app.negotiation.negotiation_status === 'price_agreed' && (
-                      <div><strong>Agreed: NPR {Number(app.negotiation.agreed_total).toLocaleString()}</strong>
-                        {' '}(+ CreatorHub 10% fee NPR {Number(app.negotiation.platform_fee).toLocaleString()}, paid by you)</div>
-                    )}
-                    <Link to={`/messages?c=${app.negotiation.conversation_id}`}>Open conversation</Link>
-                  </div>
-                </div>
-              )}
-              <div>
-                <div className="ab-heading">Social profile</div>
-                <div className="ab-answer">
-                  {social
-                    ? <a className="ab-social" href={social.url} target="_blank" rel="noopener noreferrer nofollow">{social.platform} · {social.handle} <ExternalLink size={11}/></a>
-                    : 'No social profile was added.'}
-                </div>
-                <div className="ab-heading">Screening answers</div>
-                {answers.length === 0
-                  ? <div className="ab-answer">No screening questions were added.</div>
-                  : answers.map((answer,i)=><div className="ab-answer" key={i}><strong>{answer.question}</strong><br/>{answer.answer}</div>)}
-              </div>
-              <div>
-                <div className="ab-heading">Work sample</div>
-                {works.length === 0
-                  ? <div className="ab-answer">No work image attached.</div>
-                  : <div className="ab-works">
-                      {works.map((work, i) => (
-                        <button
-                          type="button"
-                          key={`${work.media_url}-${i}`}
-                          className="ab-work"
-                          onClick={() => setPreview({ src: mediaUrl(work.media_url), title: work.title || 'Work sample' })}
-                          aria-label={`View ${work.title || 'work sample'} full size`}
-                        >
-                          <img src={mediaUrl(work.media_url)} alt={work.title || 'Work sample'}/>
-                          <span className="ab-work-zoom"><ZoomIn size={13}/> View</span>
-                          <span className="ab-work-title">{work.title || 'Work sample'}</span>
-                        </button>
-                      ))}
-                    </div>}
-              </div>
-            </div>}
           </article>;
   };
 
@@ -550,24 +451,7 @@ export function ApplicationsInbox() {
       .ab-status--rejected,.ab-status--withdrawn{background:#f3f2f4;color:#77717e}
       .ab-actions{display:flex;gap:6px;align-items:center;justify-content:flex-start;min-width:0}
       .ab-status{justify-self:start}
-      .ab-chevron{transition:transform .15s ease}
-      .ab-chevron.open{transform:rotate(180deg)}
       .ab-spin{animation:ab-spin .8s linear infinite}@keyframes ab-spin{to{transform:rotate(360deg)}}
-      .ab-details{display:grid;grid-template-columns:minmax(0,1fr) minmax(160px,220px);gap:20px;padding:12px 14px 14px;border-top:1px solid #eee}
-      .ab-heading{font:600 10.5px Poppins,sans-serif;color:#888;text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px}
-      .ab-answer{font:400 12px/1.55 Poppins,sans-serif;color:#444;margin-bottom:10px}
-      .ab-works{display:flex;flex-direction:column;gap:10px}
-      .ab-work{position:relative;display:block;width:100%;padding:0;border:1px solid #e5e5e5;border-radius:10px;overflow:hidden;background:#fff;cursor:zoom-in;text-align:left}
-      .ab-work:hover{border-color:#111}
-      .ab-work img{display:block;width:100%;aspect-ratio:1;object-fit:cover}
-      .ab-work-zoom{position:absolute;top:8px;right:8px;display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border-radius:999px;background:rgba(17,17,17,.78);color:#fff;font:500 10.5px Poppins,sans-serif;opacity:0;transition:opacity .15s ease}
-      .ab-work:hover .ab-work-zoom,.ab-work:focus-visible .ab-work-zoom{opacity:1}
-      .ab-work-title{display:block;font:600 10px Poppins,sans-serif;padding:6px 8px;color:#555}
-      .ab-lightbox{position:fixed;inset:0;z-index:20010;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;padding:24px;cursor:zoom-out}
-      .ab-lightbox-inner{position:relative;max-width:min(960px,100%);max-height:100%;display:flex;flex-direction:column;align-items:center;gap:10px;cursor:default}
-      .ab-lightbox img{display:block;max-width:100%;max-height:calc(100vh - 110px);border-radius:12px;background:#fff;object-fit:contain}
-      .ab-lightbox-title{color:#fff;font:500 12px Poppins,sans-serif}
-      .ab-lightbox-close{position:absolute;top:-12px;right:-12px;width:34px;height:34px;border-radius:50%;border:0;background:#fff;color:#111;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.25)}
       .ab-modal-backdrop{position:fixed;inset:0;z-index:20000;background:rgba(15,15,18,.52);display:flex;align-items:center;justify-content:center;padding:24px;backdrop-filter:blur(3px)}
       .ab-modal{width:min(900px,100%);max-height:calc(100vh - 48px);display:flex;flex-direction:column;background:#fff;border:1px solid #e7e7e7;border-radius:20px;box-shadow:0 28px 80px rgba(0,0,0,.26);position:relative;overflow:hidden;font-family:Poppins,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
       .ab-modal-head{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:20px 28px;border-bottom:1px solid #eee}
@@ -623,7 +507,6 @@ export function ApplicationsInbox() {
       @media(max-width:480px){.ab-fields{grid-template-columns:1fr}.ab-actions-modal{flex-direction:column-reverse}.ab-secondary{padding:0}.ab-side,.ab-main{padding:20px}.ab-modal-head{padding:16px 20px}}
       @media(max-width:1100px){.ab-row-card{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) 104px}.ab-actions{grid-column:1 / -1;order:4}}
       @media(max-width:860px){.ab-row-card{grid-template-columns:minmax(0,1fr) auto}.ab-info{grid-column:1 / -1;order:3}.ab-actions{grid-column:1 / -1;order:4;justify-content:flex-start;flex-wrap:wrap}}
-      @media(max-width:760px){.ab-details{grid-template-columns:1fr}.ab-work{max-width:140px}}
     `}</style>
     <div className="ab-wrap">
       {error && <div className="ab-error">{error}</div>}
@@ -693,14 +576,6 @@ export function ApplicationsInbox() {
       </div>
     </div>
 
-    {preview && createPortal(<div className="ab-lightbox" role="dialog" aria-modal="true" aria-label="Work sample preview" onClick={() => setPreview(null)}>
-      <div className="ab-lightbox-inner" onClick={e => e.stopPropagation()}>
-        <button type="button" className="ab-lightbox-close" onClick={() => setPreview(null)} aria-label="Close preview"><X size={16}/></button>
-        <img src={preview.src} alt={preview.title}/>
-        <div className="ab-lightbox-title">{preview.title}</div>
-      </div>
-    </div>, document.body)}
-
     {contract && createPortal(<div className="ab-modal-backdrop" role="dialog" aria-modal="true">
       {(() => {
         const snap: any = contract.evidence_snapshot?.campaign;
@@ -768,7 +643,9 @@ export function ApplicationsInbox() {
                     <div className="ab-field"><label>Agreed rate (NPR)</label><div className="ab-locked"><span>{Number(contract.agreed_rate).toLocaleString()}</span></div></div>
                     <div className="ab-field"><label>Total contract value (NPR)</label><div className="ab-locked"><span>{Number(contract.total_value || 0).toLocaleString()}</span></div></div>
                   </div>
-                  <div className="ab-foot" style={{marginTop:10}}>This amount was confirmed when you created the campaign, so it can't be changed here.</div>
+                  <div className="ab-foot" style={{marginTop:10}}>{contract.compensation_type?.toLowerCase() === 'negotiable'
+                      ? "This amount was agreed in the negotiation, so it can't be changed here."
+                      : "This amount was confirmed when you created the campaign, so it can't be changed here."}</div>
                 </> : <div className="ab-fields">
                   <div className="ab-field"><label>Final agreed rate (NPR)</label><input type="number" min="0" step="0.01" value={rate} onChange={e => setRate(e.target.value)} placeholder="e.g. 40000"/></div>
                   <div className="ab-field"><label>Total contract value (NPR)</label><input type="number" min="0" step="0.01" value={total} onChange={e => setTotal(e.target.value)} placeholder="e.g. 240000"/></div>

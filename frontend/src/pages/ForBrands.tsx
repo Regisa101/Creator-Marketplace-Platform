@@ -14,7 +14,7 @@ import {
   FileSignature,
   Flag,
   Megaphone,
-  MessagesSquare,
+  HelpCircle,
   Scale,
   Search,
   ShieldCheck,
@@ -42,7 +42,7 @@ const STEPS = [
   {
     number: "03",
     title: "Negotiate",
-    text: "Chat with shortlisted creators and agree on a price using offers you can accept, counter or decline.",
+    text: "Agree on a price on each application using offers you can accept, counter or reject.",
   },
   {
     number: "04",
@@ -73,14 +73,14 @@ const FEATURES = [
     text: "Browse creator profiles with portfolios and social links before you decide who to talk to.",
   },
   {
-    icon: MessagesSquare,
-    title: "Built-in messaging",
-    text: "Talk to creators without leaving the platform. Questions about deliverables and timelines stay organized.",
+    icon: HelpCircle,
+    title: "Quick questions",
+    text: "Creators get instant answers about deadlines, requirements and budget from your campaign details.",
   },
   {
     icon: Scale,
     title: "Price negotiation",
-    text: "Agree on a fair price with offer cards you can accept, counter or decline, right inside the chat.",
+    text: "Agree on a fair price with offers you can accept, counter or reject, right on the application.",
   },
   {
     icon: FileSignature,
@@ -103,7 +103,7 @@ const EXTRAS = [
   {
     icon: Bell,
     title: "Notifications",
-    text: "Get alerts about applications, messages and campaign deadlines.",
+    text: "Get alerts about applications, offers and campaign deadlines.",
   },
   {
     icon: CalendarClock,
@@ -124,22 +124,22 @@ const EXTRAS = [
 
 const NEGOTIATION_POINTS = [
   "Choose a fixed price or a negotiable budget range for each campaign.",
-  "Creators send their price as an offer card. You accept, counter or decline.",
-  "On negotiable campaigns, the chat can counter creator offers for you, starting near your range minimum. Take over any time.",
+  "Creators send their price with their application. You accept, counter or reject.",
+  "Every offer is recorded with its sender, amount, message and time.",
   "The agreed price carries into the contract, and you still decide who to select.",
 ];
 
-const MESSAGING_POINTS = [
-  "Early conversations are guided. Creators pick questions about deliverables, deadline or price and get answers from your campaign details.",
-  "Free typing opens up once you select a creator or choose to allow more chat.",
-  "All your conversations live in one inbox, with notifications so you never miss a reply.",
+const QUESTION_POINTS = [
+  "Creators pick from three questions: submission deadline, content requirements and whether the budget is negotiable.",
+  "Answers come straight from your campaign, so there is nothing for you to reply to.",
+  "Keep your campaign details complete so creators see accurate answers.",
 ];
 
 const FAQS = [
   {
     question: "Can I negotiate the price with creators?",
     answer:
-      "Yes. When you set a campaign budget as negotiable, creators can send offers and you can accept, counter or decline them in the chat. If you prefer one price, set the budget as fixed.",
+      "Yes. When you set a campaign budget as negotiable, creators can send offers and you can accept, counter or reject them on the application. If you prefer one price, set the budget as fixed.",
   },
   {
     question: "When do I pay, and how much?",
@@ -543,7 +543,7 @@ export function ForBrands() {
         }
 
         /* ============================================
-           SPLIT SECTIONS (negotiation + messaging)
+           SPLIT SECTIONS (negotiation + quick questions)
         ============================================ */
 
         .fb-split {
@@ -754,23 +754,7 @@ export function ForBrands() {
           font-weight: 500;
         }
 
-        .fb-chips {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 8px;
-          margin-top: 18px;
-          padding-top: 16px;
-          border-top: 1px solid #ebe8e1;
-        }
 
-        .fb-chips span {
-          padding: 7px 12px;
-          border-radius: 999px;
-          background: #ffffff;
-          border: 1px solid #dcdad3;
-          color: #444444;
-          font-size: 12px;
-        }
 
         .fb-mock-note {
           margin: 16px 0 0;
@@ -1144,7 +1128,7 @@ export function ForBrands() {
             </h1>
 
             <p className="fb-hero-copy">
-              Post a campaign, review applications, chat and agree on a price,
+              Post a campaign, review applications, agree on a price,
               then pay and track the work. Everything your brand needs to
               collaborate with creators lives in one place.
             </p>
@@ -1167,7 +1151,7 @@ export function ForBrands() {
               </li>
               <li>
                 <Check size={15} />
-                Negotiate prices in chat
+                Negotiate on each application
               </li>
               <li>
                 <Check size={15} />
@@ -1196,7 +1180,7 @@ export function ForBrands() {
             </h2>
 
             <p className="fb-section-intro">
-              A simple flow that keeps your applications, conversations,
+              A simple flow that keeps your applications, offers,
               contracts and payments organized.
             </p>
           </div>
@@ -1261,7 +1245,7 @@ export function ForBrands() {
             <div className="fb-split-copy">
               <span className="fb-pill">Price negotiation</span>
 
-              <h2>Agree on a fair price, right inside the chat.</h2>
+              <h2>Agree on a fair price, right on the application.</h2>
 
               <p>
                 No more switching apps to haggle. Creators send their price as
@@ -1331,25 +1315,24 @@ export function ForBrands() {
       <div className="fb-divider" />
 
       {/* ============================================
-          MESSAGING
+          QUICK QUESTIONS
       ============================================ */}
 
       <section className="fb-section">
         <div className="fb-container">
           <div className="fb-split fb-split--reverse">
             <div className="fb-split-copy">
-              <span className="fb-pill">Messaging</span>
+              <span className="fb-pill">Quick questions</span>
 
-              <h2>Conversations that stay focused and organized.</h2>
+              <h2>Short questions, clear answers.</h2>
 
               <p>
-                Talk to creators without sharing personal contact details or
-                losing track across apps. Every conversation is tied to the
-                campaign it belongs to.
+                No chat to keep up with. Creators see the answer as soon as they
+                pick a question.
               </p>
 
               <ul className="fb-checks">
-                {MESSAGING_POINTS.map((point) => (
+                {QUESTION_POINTS.map((point) => (
                   <li key={point}>
                     <span className="fb-check-dot">
                       <Check size={14} />
@@ -1363,43 +1346,25 @@ export function ForBrands() {
             <div className="fb-mock" aria-hidden="true">
               <div className="fb-mock-head">
                 <div>
-                  <strong>Messages</strong>
+                  <strong>Application details</strong>
                   <small>Weekly Style Content Partnership</small>
                 </div>
-                <span className="fb-mock-tag">Campaign chat</span>
+                <span className="fb-mock-tag">Quick questions</span>
               </div>
 
               <div className="fb-msgs">
                 <div className="fb-bubble fb-bubble--creator">
-                  <small>Creator</small>
-                  Hi! I'm interested in this campaign.
+                  <small>Creator picked</small>
+                  What is the deadline for submitting the content?
                 </div>
 
                 <div className="fb-bubble fb-bubble--brand">
-                  <small>Your brand</small>
-                  Hello! Thanks for your interest. How can I help you?
-                </div>
-
-                <div className="fb-bubble fb-bubble--creator">
-                  <small>Creator</small>
-                  Could you confirm exactly what deliverables you need?
-                </div>
-
-                <div className="fb-bubble fb-bubble--brand">
-                  <small>Your brand</small>
-                  You can find the deliverables and timeline in the campaign
-                  details.
+                  <small>Automatic answer</small>
+                  Please submit your content by 23 Jan 2027.
                 </div>
               </div>
 
-              <div className="fb-chips">
-                <span>Send greeting</span>
-                <span>Start negotiation</span>
-                <span>Share details</span>
-                <span>We're reviewing</span>
-              </div>
-
-              <p className="fb-mock-note">Illustration of a campaign chat</p>
+              <p className="fb-mock-note">Illustration of a quick question</p>
             </div>
           </div>
         </div>

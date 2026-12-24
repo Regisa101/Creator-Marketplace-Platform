@@ -47,10 +47,6 @@ export function ApplyModal({
   const [uploading, setUploading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState(false);
-  // True when the proposed rate was outside the brand's budget range.
-  const [rangeHold, setRangeHold] = useState(false);
-  // What happened to the price typed on the form, and where the chat lives.
-  const [rateNote, setRateNote] = useState<'offer' | 'fixed' | null>(null);
   const [createdId, setCreatedId] = useState<number | null>(null);
   const navigate = useNavigate();
   const isFixed = campaign.price_type === 'fixed';
@@ -233,9 +229,7 @@ export function ApplyModal({
 
       await onSuccess?.();
 
-      setRangeHold(created?.status === 'range_review');
       setCreatedId(created?.id ?? null);
-      setRateNote(rate.trim() && Number(rate) > 0 ? (isFixed ? 'fixed' : 'offer') : null);
       setSuccess(true);
     } catch (err) {
       setError(
@@ -758,7 +752,7 @@ export function ApplyModal({
               <Check size={28} />
             </div>
 
-            <h2>{rangeHold ? 'One more step' : 'Application sent!'}</h2>
+            <h2>Application sent!</h2>
 
             {isDemoCampaignId(campaign.id) ? (
               <p>
@@ -766,44 +760,33 @@ export function ApplyModal({
                 application is saved on this device only and is not sent to a
                 brand. Real campaigns will appear above it.
               </p>
-            ) : rangeHold ? (
-              <p>
-                Your price is outside the brand's budget range. The brand has
-                sent you a message in Messages with the range.
-                Agree to a price within it and your application will be sent to
-                the brand.
-              </p>
             ) : (
               <p>
                 Your application has been sent to the brand. We’ll notify you
-                when the brand makes a decision.
-                {rateNote === 'offer' &&
-                  ' The price you proposed was sent to the brand as an offer in Messages.'}
-                {rateNote === 'fixed' &&
-                  ' This campaign has a fixed price, so the brand left you a note about it in Messages.'}
-                {rateNote === null && ' You can say hi to the brand in Messages.'}
+                when the brand responds. You can ask quick questions and follow
+                any negotiation on the application’s details page.
               </p>
             )}
 
             {(() => {
-              const canOpenChat = Boolean(createdId) && !isDemoCampaignId(campaign.id);
+              const canView = Boolean(createdId) && !isDemoCampaignId(campaign.id);
               return (
                 <div className="apply-success-actions">
-                  {canOpenChat && (
+                  {canView && (
                     <button
                       type="button"
                       className="apply-btn-primary"
                       onClick={() => {
                         onClose();
-                        navigate(`/messages?application=${createdId}`);
+                        navigate(`/applications/${createdId}`);
                       }}
                     >
-                      Open chat
+                      View application
                     </button>
                   )}
                   <button
                     type="button"
-                    className={canOpenChat ? 'apply-btn-secondary' : 'apply-btn-primary'}
+                    className={canView ? 'apply-btn-secondary' : 'apply-btn-primary'}
                     onClick={onClose}
                   >
                     Done
@@ -982,24 +965,28 @@ export function ApplyModal({
 
                     <p className="apply-help">
                       {isFixed
-                        ? 'This campaign has a fixed price. You can leave this blank; if you enter a different amount, the brand will let you know in Messages that the fixed price applies.'
-                        : 'If you have a preferred rate, enter it here and it will be sent to the brand as an offer in Messages. You can also leave it blank and negotiate after you say hi.'}
+                        ? 'This campaign has a fixed price, which applies to every creator.'
+                        : 'Enter your preferred rate if you have one. It starts the negotiation, which continues on your application’s details page.'}
+                      {!isFixed && campaign.budget_min != null && campaign.budget_max != null &&
+                        ` Budget range: NPR ${Number(campaign.budget_min).toLocaleString()} to NPR ${Number(campaign.budget_max).toLocaleString()}.`}
                     </p>
 
-                    <input
-                      className="apply-rate"
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      value={rate}
-                      onChange={(e) => setRate(e.target.value)}
-                      placeholder="e.g. 40000"
-                    />
-
-                    <div className="apply-help" style={{ marginTop: 6 }}>
-                      Amount in NPR. This is your proposed rate, not a payment
-                      to creatorhub.
-                    </div>
+                    {!isFixed && (<>
+                      <input
+                        className="apply-rate"
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        value={rate}
+                        onChange={(e) => setRate(e.target.value)}
+                        placeholder="e.g. 40000"
+                      />
+  
+                      <div className="apply-help" style={{ marginTop: 6 }}>
+                        Amount in NPR. This is your proposed rate, not a payment
+                        to creatorhub.
+                      </div>
+                    </>)}
                   </section>
 
                   {/* ERROR */}

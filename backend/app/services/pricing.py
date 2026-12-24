@@ -191,6 +191,10 @@ def candidate_rate_and_status(application, campaign) -> tuple[Optional[float], b
       does NOT move the contract forward, since "Budget range" and
       "Negotiable" campaigns still need the business to confirm final terms.
     """
+    # A compensation already agreed with this creator wins.
+    if application.rate_locked and application.agreed_rate is not None:
+        return round(float(application.agreed_rate), 2), True
+
     campaign_rate = resolve_campaign_rate(campaign)
     if campaign_rate is not None:
         return campaign_rate, True

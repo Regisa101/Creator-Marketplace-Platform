@@ -31,7 +31,7 @@ class ApplicationResponse(ApplicationBase):
     creators_needed: Optional[int] = None
     # "fixed" or "negotiable" (from the campaign).
     price_type: Optional[str] = None
-    # Negotiation summary for the brand's Applications screen (None if no chat yet).
+    # Negotiation status and agreed totals, from the viewer's side.
     negotiation: Optional[dict[str, Any]] = None
     agreed_rate: Optional[float] = None
     rate_locked: bool = False

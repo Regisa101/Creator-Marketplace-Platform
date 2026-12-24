@@ -318,7 +318,6 @@ export interface PublicBusinessProfile {
 }
 
 export type ApplicationStatus =
-  | 'range_review'
   | 'range_declined'
   | 'pending'
   | 'selected'
@@ -332,16 +331,17 @@ export interface ApplicationAnswer {
   answer: string;
 }
 
-export interface ApplicationNegotiation {
-  conversation_id: number;
-  price_type: 'fixed' | 'negotiable';
-  negotiation_status: 'none' | 'open' | 'price_agreed';
-  brand_decision: 'pending' | 'selected' | 'not_selected';
-  agreed_amount: number | null;
-  agreed_total: number | null;
-  platform_fee: number | null;
-  offers: { amount: number; status: string; by: 'brand' | 'creator'; created_at: string | null }[];
+export type NegotiationStatus = 'pending' | 'counteroffer_received' | 'rejected' | 'completed';
+
+export interface AgreedTotals {
+  agreed_amount: number;
+  agreed_total: number;
+  platform_fee: number;
+  brand_total: number;
 }
+
+// Short negotiation state shown in the brand's applications list.
+export type ApplicationNegotiation = { status: NegotiationStatus } & Partial<AgreedTotals>;
 
 export interface Application {
   id: number;
@@ -1259,92 +1259,74 @@ export const getReceivedComplaints = () =>
 export const getMyComplaints = () => api.get<MyComplaint[]>('/complaints/mine').then((r) => r.data);
 
 // ============================================================
-// MESSAGING / NEGOTIATION
+// APPLICATION DETAILS: QUICK QUESTIONS + NEGOTIATION
 // ============================================================
-export interface ConversationOffer {
+export interface NegotiationOffer {
   id: number;
-  proposer_id: number;
-  amount: number;
-  status: 'pending' | 'accepted' | 'declined' | 'superseded';
-  created_at: string | null;
-}
-
-export interface Conversation {
-  id: number;
-  application_id: number;
-  campaign_id: number;
-  campaign_title: string;
-  price_type: 'fixed' | 'negotiable';
-  application_status: string;
-  negotiation_status: 'none' | 'open' | 'price_agreed';
-  brand_decision: 'pending' | 'selected' | 'not_selected';
-  chat_permission_granted: boolean;
-  is_closed: boolean;
-  closed_reason: string | null;
-  awaiting_selection: boolean;
-  counterpart: { id: number | null; name: string; avatar: string | null };
-  my_role: 'creator' | 'business';
-  can_send: boolean;
-  send_block_reason: string | null;
-  creator_messages_used: number;
-  creator_messages_limit: number | null;
-  creator_messages_remaining: number | null;
-  pending_offer: ConversationOffer | null;
-  unread_count: number;
-  last_message: { body: string; kind: string; created_at: string | null } | null;
-  updated_at: string | null;
-  agreed_amount: number | null;
-  agreed_total: number | null;
-  platform_fee: number | null;
-  platform_fee_rate: number;
-  listed_budget: number | null;
-  listed_budget_min?: number | null;
-  listed_budget_max?: number | null;
-  // True while the assistant waits for the creator to answer the budget-range question.
-  range_prompt_open?: boolean;
-  // Guided chat: free typing opens only after the brand selects the creator.
-  free_chat?: boolean;
-  quick_replies?: { key: string; label: string }[];
-  // True once price talk is open ("Negotiate price" / "Start negotiation"); the typed-price box needs it.
-  negotiation_started?: boolean;
-}
-
-export interface ChatMessage {
-  id: number;
-  kind: 'user' | 'system' | 'offer' | 'assistant' | 'quick' | 'auto' | 'held';
-  body: string;
-  sender_id: number | null;
+  sender_id: number;
+  sender_name: string;
+  receiver_id: number;
   mine: boolean;
-  offer_id: number | null;
+  amount: number;
+  message: string | null;
+  status: 'pending' | 'countered' | 'accepted' | 'rejected';
+  is_proposal: boolean;
   created_at: string | null;
+  updated_at: string | null;
 }
 
-export const getConversations = () => unwrap(api.get<Conversation[]>('/conversations'));
-export const getUnreadMessageCount = async (): Promise<number> => {
-  const res = await api.get<{ count: number }>('/conversations/unread-count');
-  return res.data.count ?? 0;
-};
-export const openConversationForApplication = (applicationId: number) =>
-  unwrap(api.post<Conversation>(`/conversations/by-application/${applicationId}`));
-export const getConversation = (id: number, afterId = 0) =>
-  unwrap(api.get<{ conversation: Conversation; messages: ChatMessage[] }>(`/conversations/${id}`, { params: { after_id: afterId } }));
-export const sendChatMessage = (id: number, body: string) =>
-  unwrap(api.post<{ message: ChatMessage; conversation: Conversation }>(`/conversations/${id}/messages`, { body }));
-export const makePriceOffer = (id: number, amount: number) =>
-  unwrap(api.post<Conversation>(`/conversations/${id}/offers`, { amount }));
-export const acceptPriceOffer = (id: number, offerId: number) =>
-  unwrap(api.post<Conversation>(`/conversations/${id}/offers/${offerId}/accept`));
-export const declinePriceOffer = (id: number, offerId: number) =>
-  unwrap(api.post<Conversation>(`/conversations/${id}/offers/${offerId}/decline`));
-export const selectNegotiatedCreator = (id: number) =>
-  unwrap(api.post<{ conversation: Conversation; contract_id?: number }>(`/conversations/${id}/select`));
-export const notSelectNegotiatedCreator = (id: number) =>
-  unwrap(api.post<Conversation>(`/conversations/${id}/not-select`));
-export const allowFurtherChat = (id: number) =>
-  unwrap(api.post<Conversation>(`/conversations/${id}/allow-chat`));
-export const sendQuickReply = (id: number, key: string) =>
-  unwrap(api.post<{ message: ChatMessage; conversation: Conversation }>(`/conversations/${id}/quick-reply`, { key }));
-export const respondToRange = (id: number, agree: boolean, amount?: number) =>
-  unwrap(api.post<Conversation>(`/conversations/${id}/range-response`, { agree, amount }));
-export const acceptListedPrice = (id: number) =>
-  unwrap(api.post<Conversation>(`/conversations/${id}/accept-listed-price`));
+export interface ApplicationDetails {
+  viewer_role: 'creator' | 'brand';
+  application: {
+    id: number;
+    status: ApplicationStatus;
+    created_at: string | null;
+    creator_id: number;
+    creator_name: string;
+    proposed_rate: number | null;
+    proposal: string;
+    message: string | null;
+    answers: ApplicationAnswer[];
+    portfolio: any[];
+    social_link: string | null;
+    contract_id: number | null;
+  };
+  campaign: {
+    id: number;
+    title: string;
+    brand_name: string;
+    description: string | null;
+    responsibilities: string | null;
+    requirements: string | null;
+    deliverables: string[];
+    required_skills: string[];
+    application_deadline: string | null;
+    content_deadline: string | null;
+    budget: number | null;
+    budget_min: number | null;
+    budget_max: number | null;
+  };
+  // Answered automatically; empty for the brand.
+  quick_questions: { question: string; answer: string }[];
+  negotiation: {
+    negotiable: boolean;
+    status: NegotiationStatus;
+    closed_reason: string | null;
+    can_offer: boolean;
+    can_respond: boolean;
+    pending_offer_id: number | null;
+    brand_offer: NegotiationOffer | null;
+    offers: NegotiationOffer[];
+    agreed: AgreedTotals | null;
+  };
+}
+
+const details = (id: number, path: string, body?: unknown) =>
+  unwrap(api.post<ApplicationDetails>(`/applications/${id}${path}`, body));
+
+export const getApplicationDetails = (id: number) =>
+  unwrap(api.get<ApplicationDetails>(`/applications/${id}/details`));
+export const sendOffer = (id: number, amount: number, message?: string) =>
+  details(id, '/offers', { amount, message });
+export const acceptOffer = (id: number, offerId: number) => details(id, `/offers/${offerId}/accept`);
+export const rejectOffer = (id: number, offerId: number) => details(id, `/offers/${offerId}/reject`);

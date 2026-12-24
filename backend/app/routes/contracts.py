@@ -17,6 +17,7 @@ from app.schemas.contract import (
     ContractResponse,
     ContractSummary,
 )
+from app.services.negotiation import accepted_offer
 from app.services.notifications import create_notification
 from app.services.pricing import PLATFORM_FEE_RATE, campaign_fee_rate, platform_fee_for, resolve_campaign_rate, total_for_rate
 from app.services.khalti import initiate_payment, is_configured, KhaltiError, MIN_AMOUNT_NPR
@@ -187,16 +188,9 @@ async def finalize_contract(
     # If the campaign itself fixed the amount ("Custom amount"), that amount was
     # confirmed when the campaign was created and cannot be changed here, no
     # matter what the client sends.
-    fixed_rate = resolve_campaign_rate(campaign)
-    if fixed_rate is None:
-        # A price agreed in the negotiation is locked the same way.
-        from app.models import Conversation
-        conv = db.query(Conversation).filter(
-            Conversation.application_id == contract.application_id,
-            Conversation.negotiation_status == "price_agreed",
-        ).first()
-        if conv and conv.agreed_amount is not None:
-            fixed_rate = float(conv.agreed_amount)
+    # An accepted negotiation offer is locked the same way, and takes priority.
+    agreed = accepted_offer(db, contract.application_id)
+    fixed_rate = float(agreed.amount) if agreed else resolve_campaign_rate(campaign)
     if fixed_rate is not None:
         agreed_rate = fixed_rate
         total = total_for_rate(fixed_rate, campaign)

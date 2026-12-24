@@ -30,6 +30,7 @@ import { Campaigns } from './pages/Campaigns';
 
 import { ApplicationsInbox } from './pages/Applicationsinbox';
 import { MyApplications } from './pages/MyApplications';
+import { ApplicationDetail } from './pages/ApplicationDetail';
 import { SavedCampaigns } from './pages/Savedcampaigns';
 import { BrandProfile } from './pages/Brandprofile';
 
@@ -43,7 +44,6 @@ import { BrandProfile } from './pages/Brandprofile';
 import CreatorPublicProfile from './pages/CreatorPublicProfile';
 
 import { Notifications } from './pages/Notifications';
-import { Messages } from './pages/Messages';
 
 import PaymentReturn from './pages/PaymentReturn';
 
@@ -475,15 +475,6 @@ export default function App() {
           />
 
           <Route
-            path="/messages"
-            element={
-              <ProtectedRoute roles={['creator', 'business', 'admin']}>
-                <Messages />
-              </ProtectedRoute>
-            }
-          />
-
-          <Route
             path="/notifications"
             element={
               <ProtectedRoute>
@@ -502,6 +493,16 @@ export default function App() {
             element={
               <ProtectedRoute>
                 <ApplicationsRouter />
+              </ProtectedRoute>
+            }
+          />
+
+
+          <Route
+            path="/applications/:applicationId"
+            element={
+              <ProtectedRoute roles={['creator', 'business', 'admin']}>
+                <ApplicationDetail />
               </ProtectedRoute>
             }
           />
